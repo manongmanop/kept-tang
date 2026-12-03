@@ -3,6 +3,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import ForgotPasswordView from '../views/ForgotPasswordView.vue'
+import DashboardView from '../views/DashboardView.vue'
+
 const routes = [
     {
         path: '/',
@@ -18,6 +20,11 @@ const routes = [
         path: '/forgot-password',
         name: 'forgot-password',
         component: ForgotPasswordView,
+    },
+    {
+        path: '/dashboard',
+        name: 'dashboard',
+        component: DashboardView,
     },
 ]
 
