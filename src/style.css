@@ -1,0 +1,87 @@
+
+/* ========================================
+   1. Google Fonts
+======================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800;900&display=swap');
+
+/* ========================================
+   2. Tailwind CSS v4
+======================================== */
+
+@import "tailwindcss";
+
+/* ========================================
+   3. Design System
+======================================== */
+
+@theme {
+  /* Brand Colors */
+  --color-primary: #0D47A1;
+  --color-secondary: #2196F3;
+
+  /* Background Colors */
+  --color-surface: #E3F2FD;
+  --color-border: #90CAF9;
+
+  /* Typography */
+  --font-sans: "Noto Sans Thai", sans-serif;
+}
+
+/* ========================================
+   4. Global Reset
+======================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  font-family: "Noto Sans Thai", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background-color: #ffffff;
+  font-family: "Noto Sans Thai", sans-serif;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+/* ========================================
+   5. Form Elements
+======================================== */
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* ========================================
+   6. Accessibility
+======================================== */
+
+:focus-visible {
+  outline: 2px solid #2196F3;
+  outline-offset: 2px;
+}
