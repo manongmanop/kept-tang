@@ -1,6 +1,8 @@
-
 <script setup>
 import { ref, computed, onUnmounted } from 'vue'
+
+const COOLDOWN_SECONDS = 60
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const email = ref('')
 const errorMessage = ref('')
@@ -8,10 +10,12 @@ const isLoading = ref(false)
 const isSubmitted = ref(false)
 
 // Countdown
-const cooldown = ref(60)
+const cooldown = ref(COOLDOWN_SECONDS)
 const isCountingDown = ref(false)
 
 let countdownInterval = null
+let isUnmounted = false
+let requestToken = 0
 
 // Format Countdown MM:SS
 const formattedCountdown = computed(() => {
@@ -21,28 +25,44 @@ const formattedCountdown = computed(() => {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 })
 
+// Stop & Cleanup Countdown
+function stopCooldown() {
+  if (countdownInterval !== null) {
+    clearInterval(countdownInterval)
+    countdownInterval = null
+  }
+  isCountingDown.value = false
+}
+
 // Start Countdown
 function startCooldown() {
-  clearInterval(countdownInterval)
+  if (isUnmounted) return
 
-  cooldown.value = 60
+  stopCooldown()
+
+  cooldown.value = COOLDOWN_SECONDS
   isCountingDown.value = true
 
   countdownInterval = setInterval(() => {
+    if (isUnmounted) {
+      stopCooldown()
+      return
+    }
+
     cooldown.value--
 
     if (cooldown.value <= 0) {
       cooldown.value = 0
-      clearInterval(countdownInterval)
-      countdownInterval = null
-      isCountingDown.value = false
+      stopCooldown()
     }
   }, 1000)
 }
 
 // Cleanup Interval
 onUnmounted(() => {
-  clearInterval(countdownInterval)
+  isUnmounted = true
+  requestToken++
+  stopCooldown()
 })
 
 // Mask email
@@ -62,31 +82,37 @@ const handleSubmit = async () => {
 
   errorMessage.value = ''
 
-  if (!email.value.trim()) {
+  const normalizedEmail = email.value.trim()
+  if (!normalizedEmail) {
     errorMessage.value = 'กรุณากรอกอีเมลของคุณ'
     return
   }
 
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-  if (!emailPattern.test(email.value)) {
+  if (!EMAIL_PATTERN.test(normalizedEmail)) {
     errorMessage.value = 'รูปแบบอีเมลไม่ถูกต้อง'
     return
   }
 
+  email.value = normalizedEmail
+  const currentToken = ++requestToken
   isLoading.value = true
 
   try {
     // Mock request
     await new Promise(resolve => setTimeout(resolve, 1000))
 
+    if (isUnmounted || currentToken !== requestToken) return
+
     isSubmitted.value = true
     startCooldown()
-
   } catch {
-    errorMessage.value = 'เกิดข้อผิดพลาด กรุณาลองใหม่'
+    if (!isUnmounted && currentToken === requestToken) {
+      errorMessage.value = 'เกิดข้อผิดพลาด กรุณาลองใหม่'
+    }
   } finally {
-    isLoading.value = false
+    if (!isUnmounted && currentToken === requestToken) {
+      isLoading.value = false
+    }
   }
 }
 
@@ -94,33 +120,42 @@ const handleSubmit = async () => {
 async function handleResend() {
   if (isCountingDown.value || isLoading.value) return
 
+  errorMessage.value = ''
+
+  const currentToken = ++requestToken
   isLoading.value = true
 
   try {
     // Mock resend request
     await new Promise(resolve => setTimeout(resolve, 1000))
 
+    if (isUnmounted || !isSubmitted.value || currentToken !== requestToken) return
+
     // Restart Countdown
     startCooldown()
-
   } catch (error) {
     console.error('Resend email failed:', error)
+    if (!isUnmounted && currentToken === requestToken) {
+      errorMessage.value = 'ไม่สามารถส่งอีเมลซ้ำได้ กรุณาลองใหม่อีกครั้ง'
+    }
   } finally {
-    isLoading.value = false
+    if (!isUnmounted && currentToken === requestToken) {
+      isLoading.value = false
+    }
   }
 }
 
 // Back to form
 const resetForm = () => {
+  if (isLoading.value) return
+
+  requestToken++
+  stopCooldown()
+
+  email.value = ''
   isSubmitted.value = false
   errorMessage.value = ''
-
-  // Reset Countdown
-  clearInterval(countdownInterval)
-  countdownInterval = null
-
-  cooldown.value = 60
-  isCountingDown.value = false
+  cooldown.value = COOLDOWN_SECONDS
 }
 </script>
 
@@ -182,13 +217,15 @@ const resetForm = () => {
             type="email"
             placeholder="example@email.com"
             autocomplete="email"
+            :disabled="isLoading"
             required
             class="w-full rounded-xl border border-border
                    bg-white px-4 py-3.5 text-sm text-slate-700
                    outline-none transition
                    placeholder:text-slate-400
                    focus:border-primary
-                   focus:ring-2 focus:ring-primary/10"
+                   focus:ring-2 focus:ring-primary/10
+                   disabled:cursor-not-allowed disabled:bg-slate-50"
           />
         </div>
 
@@ -286,31 +323,40 @@ const resetForm = () => {
           {{ maskedEmail }}
         </p>
 
-        
-<button
-  type="button"
-  :disabled="isCountingDown || isLoading"
-  @click="handleResend"
-  class="transition-colors duration-200"
-  :class="
-    isCountingDown || isLoading
-      ? 'cursor-not-allowed text-gray-400'
-      : 'cursor-pointer text-primary hover:underline'
-  "
->
-  <template v-if="isLoading">
-    กำลังส่งอีเมล...
-  </template>
+        <button
+          type="button"
+          :disabled="isCountingDown || isLoading"
+          @click="handleResend"
+          class="mt-3 text-sm font-semibold transition-colors duration-200"
+          :class="
+            isCountingDown || isLoading
+              ? 'cursor-not-allowed text-gray-400'
+              : 'cursor-pointer text-primary hover:underline'
+          "
+        >
+          <template v-if="isLoading">
+            กำลังส่งอีเมล...
+          </template>
 
-  <template v-else-if="isCountingDown">
-    ส่งอีกครั้งได้ใน {{ formattedCountdown }}
-  </template>
+          <template v-else-if="isCountingDown">
+            ส่งอีกครั้งได้ใน {{ formattedCountdown }}
+          </template>
 
-  <template v-else>
-    ส่งอีเมลอีกครั้ง
-  </template>
-</button>
+          <template v-else>
+            ส่งอีเมลอีกครั้ง
+          </template>
+        </button>
 
+      </div>
+
+      <!-- Error Message (Resend) -->
+      <div
+        v-if="errorMessage"
+        role="alert"
+        class="mb-5 rounded-xl bg-red-50 px-4 py-3
+               text-sm text-red-600"
+      >
+        {{ errorMessage }}
       </div>
 
       <!-- Back to Login -->
@@ -326,9 +372,11 @@ const resetForm = () => {
       <!-- Try Again -->
       <button
         type="button"
+        :disabled="isLoading"
         @click="resetForm"
         class="mt-5 text-sm font-semibold text-primary
-               hover:underline"
+               hover:underline disabled:cursor-not-allowed
+               disabled:opacity-50"
       >
         ใช้อีเมลอื่น
       </button>
