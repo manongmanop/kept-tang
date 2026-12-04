@@ -1,24 +1,28 @@
+
 <script setup>
 import { computed } from 'vue'
 
 const props = defineProps({
   dateLabel: {
     type: String,
-    required: true,
+    default: ''
   },
   userName: {
     type: String,
-    required: true,
+    default: 'ผู้ใช้งาน'
   },
   avatarInitial: {
     type: String,
-    default: '',
-  },
+    default: ''
+  }
 })
 
 const displayInitial = computed(() => {
-  if (props.avatarInitial) return props.avatarInitial
-  return props.userName.trim().charAt(0) || 'K'
+  if (props.avatarInitial?.trim()) {
+    return props.avatarInitial.trim().charAt(0)
+  }
+
+  return props.userName?.trim().charAt(0) || 'K'
 })
 </script>
 
@@ -28,6 +32,7 @@ const displayInitial = computed(() => {
       <p class="text-xs font-medium text-slate-500 sm:text-sm">
         {{ dateLabel }}
       </p>
+
       <h1 class="mt-0.5 text-xl font-bold text-primary sm:text-2xl">
         สวัสดี คุณ{{ userName }}
       </h1>

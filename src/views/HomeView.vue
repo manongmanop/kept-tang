@@ -11,7 +11,7 @@ import ExpenseBreakdownCard from '../components/sections/home/ExpenseBreakdownCa
 import MonthlyBudgetCard from '../components/sections/home/MonthlyBudgetCard.vue'
 import RecentTransactionsCard from '../components/sections/home/RecentTransactionsCard.vue'
 import BottomNavBar from '../components/sections/home/BottomNavBar.vue'
-
+import FinancialInsight from '../components/sections/home/FinancialInsight.vue'
 // Navigation State (Mock)
 const navItems = [
   { key: 'home', label: 'หน้าหลัก' },
@@ -233,7 +233,7 @@ onUnmounted(() => {
             :limit="currentDataset.budget.limit"
             :days-left="currentDataset.budget.daysLeft"
           />
-
+           <FinancialInsight />
           <RecentTransactionsCard :transactions="recentTransactions" />
         </div>
       </div>
