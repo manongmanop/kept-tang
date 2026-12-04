@@ -4,6 +4,7 @@ import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import ForgotPasswordView from '../views/ForgotPasswordView.vue'
 import DashboardView from '../views/DashboardView.vue'
+import HomeView from '../views/HomeView.vue'
 
 const routes = [
     {
@@ -25,6 +26,11 @@ const routes = [
         path: '/dashboard',
         name: 'dashboard',
         component: DashboardView,
+    },
+    {
+        path: '/home',
+        name: 'home',
+        component: HomeView,
     },
 ]
 
