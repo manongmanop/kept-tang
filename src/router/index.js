@@ -5,7 +5,7 @@ import RegisterView from '../views/RegisterView.vue'
 import ForgotPasswordView from '../views/ForgotPasswordView.vue'
 import DashboardView from '../views/DashboardView.vue'
 import HomeView from '../views/HomeView.vue'
-
+import TransactionsView from '../views/TransactionView.vue'
 const routes = [
     {
         path: '/',
@@ -31,6 +31,11 @@ const routes = [
         path: '/home',
         name: 'home',
         component: HomeView,
+    },
+    {
+        path: '/transactions',
+        name: 'transactions',
+        component: TransactionsView,
     },
 ]
 

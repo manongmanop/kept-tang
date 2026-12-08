@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 
 import MainLayout from '../components/layout/MainLayout.vue'
 import HomeHeader from '../components/sections/home/HomeHeader.vue'
@@ -13,6 +14,8 @@ import RecentTransactionsCard from '../components/sections/home/RecentTransactio
 import BottomNavBar from '../components/sections/home/BottomNavBar.vue'
 import FinancialInsight from '../components/sections/home/FinancialInsight.vue'
 // Navigation State (Mock)
+const router = useRouter()
+
 const navItems = [
   { key: 'home', label: 'หน้าหลัก' },
   { key: 'transactions', label: 'รายการ' },
@@ -159,10 +162,15 @@ function handleAddTransaction() {
 }
 
 function handleTabChange(tabKey) {
-  activeTab.value = tabKey
+  if (router.hasRoute(tabKey)) {
+    router.push({ name: tabKey })
+    return
+  }
+
   const selected = navItems.find(item => item.key === tabKey)
-  if (selected && tabKey !== 'home') {
-    showFeedback(`เลือกเมนู "${selected.label}" (ยังเป็น Mock UI)`)
+
+  if (selected) {
+    showFeedback(`เมนู "${selected.label}" (กำลังพัฒนา)`)
   }
 }
 
