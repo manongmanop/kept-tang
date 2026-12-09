@@ -13,6 +13,7 @@ import BudgetEditView from '../views/BudgetEditView.vue'
 import AccountsManageView from '../views/AccountsManageView.vue'
 import AccountCreateView from '../views/AccountCreateView.vue'
 import AccountEditView from '../views/AccountEditView.vue'
+import ReportsView from '../views/ReportsView.vue'
 const routes = [
     {
         path: '/',
@@ -78,6 +79,11 @@ const routes = [
         path: '/accounts/:id/edit',
         name: 'accounts-edit',
         component: AccountEditView,
+    },
+    {
+        path: '/reports',
+        name: 'reports',
+        component: ReportsView,
     },
 ]
 
