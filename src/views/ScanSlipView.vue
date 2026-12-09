@@ -1,4 +1,3 @@
-
 <script setup>
 import { ref, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -10,10 +9,13 @@ import SlipUpload from '../components/sections/scan-slip/SlipUpload.vue'
 import SlipPreview from '../components/sections/scan-slip/SlipPreview.vue'
 import SlipProcessing from '../components/sections/scan-slip/SlipProcessing.vue'
 import SlipResultForm from '../components/sections/scan-slip/SlipResultForm.vue'
+import SlipError from '../components/sections/scan-slip/SlipError.vue'
+
+import { useTransactions } from '../composables/useTransactions'
 
 // Router
 const router = useRouter()
-
+const { addTransaction } = useTransactions()
 // Navigation
 const navItems = [
   { key: 'home', label: 'หน้าหลัก' },
@@ -32,7 +34,7 @@ const feedbackMessage = ref('')
 // Processing State
 const scanStep = ref('upload')
 const scanProgress = ref(0)
-
+const scanErrorMessage = ref('')
 let processingTimer = null
 
 // OCR Mock Data
@@ -48,6 +50,8 @@ const resultData = ref({
 
 // รับภาพจาก SlipUpload
 function handleFileSelect(file) {
+  if (!file) return
+
   if (previewUrl.value) {
     URL.revokeObjectURL(previewUrl.value)
   }
@@ -109,7 +113,14 @@ function handleConfirmScan() {
     }
   }, 180)
 }
+// ยกเลิกการประมวลผลและกลับไปหน้า Preview
+function handleCancelProcessing() {
+  clearInterval(processingTimer)
+  processingTimer = null
 
+  scanProgress.value = 0
+  scanStep.value = 'preview'
+}
 // กลับไปตรวจสอบภาพ
 function handleRescan() {
   clearInterval(processingTimer)
@@ -121,10 +132,40 @@ function handleRescan() {
 
 // บันทึกผลลัพธ์
 function handleSaveResult(data) {
-  console.log('Transaction data:', data)
+  try {
+    // ตรวจสอบข้อมูลเบื้องต้น
+    if (
+      !data.title?.trim() ||
+      !Number.isFinite(Number(data.amount)) ||
+      Number(data.amount) <= 0 ||
+      !data.date ||
+      !data.time ||
+      !data.category ||
+      !data.method ||
+      !['income', 'expense'].includes(data.type)
+    ) {
+      feedbackMessage.value = 'กรุณาตรวจสอบข้อมูลให้ครบถ้วน'
+      return
+    }
 
-  feedbackMessage.value =
-    'ตรวจสอบข้อมูลเรียบร้อยแล้ว (ยังไม่ได้บันทึกลงฐานข้อมูล)'
+    // เพิ่มรายการลง Mock Transaction
+    const savedTransaction = addTransaction(data)
+
+    console.log('Saved transaction:', savedTransaction)
+
+    // กลับไปหน้า Transactions
+    router.push({
+      name: 'transactions',
+      query: {
+        saved: 'success',
+      },
+    })
+  } catch (error) {
+    console.error('Save transaction failed:', error)
+
+    feedbackMessage.value =
+      'ไม่สามารถบันทึกรายการได้ กรุณาลองอีกครั้ง'
+  }
 }
 
 // Navigation
@@ -137,6 +178,29 @@ function handleTabChange(tabKey) {
     router.push({ name: tabKey })
   }
 }
+// แสดงหน้าสแกนไม่สำเร็จ
+function handleScanError(message) {
+  clearInterval(processingTimer)
+  processingTimer = null
+
+  scanErrorMessage.value =
+    message || 'ระบบไม่สามารถอ่านข้อความจากสลิปได้'
+
+  scanStep.value = 'error'
+}
+
+// ลองสแกนอีกครั้ง
+function handleRetryScan() {
+  scanErrorMessage.value = ''
+  scanProgress.value = 0
+
+  handleConfirmScan()
+}
+
+// เปลี่ยนรูปภาพ
+function handleChangeFromError() {
+  handleRemoveImage()
+}
 
 // Cleanup
 onUnmounted(() => {
@@ -148,6 +212,7 @@ onUnmounted(() => {
 })
 </script>
 
+
 <template>
   <MainLayout
     :nav-items="navItems"
@@ -156,8 +221,11 @@ onUnmounted(() => {
   >
     <div class="space-y-6 pb-6">
 
-      <!-- Header -->
-      <div class="flex items-center gap-3">
+      <!-- Header: แสดงเฉพาะหน้า Upload -->
+      <div
+        v-if="scanStep === 'upload'"
+        class="flex items-center gap-3"
+      >
         <button
           type="button"
           @click="handleBack"
@@ -172,7 +240,7 @@ onUnmounted(() => {
             stroke-width="2"
             class="h-5 w-5"
           >
-            <path d="m15 18-6-6 6-6"/>
+            <path d="m15 18-6-6 6-6" />
           </svg>
         </button>
 
@@ -186,11 +254,15 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Introduction -->
-      <div class="rounded-2xl bg-[#E3F2FD] p-4">
+      <!-- Introduction: แสดงเฉพาะหน้า Upload -->
+      <div
+        v-if="scanStep === 'upload'"
+        class="rounded-2xl bg-[#E3F2FD] p-4"
+      >
         <h2 class="font-semibold text-[#0D47A1]">
           อัปโหลดสลิปของคุณ
         </h2>
+
         <p class="mt-1 text-sm text-slate-600">
           เลือกรูปภาพสลิปโอนเงินที่ต้องการนำมาบันทึกรายการ
         </p>
@@ -207,6 +279,7 @@ onUnmounted(() => {
         v-else-if="scanStep === 'preview'"
         :image-url="previewUrl"
         :file-name="selectedFile?.name || ''"
+        :file-size="selectedFile?.size || 0"
         @change="handleChangeImage"
         @remove="handleRemoveImage"
         @confirm="handleConfirmScan"
@@ -216,12 +289,21 @@ onUnmounted(() => {
       <SlipProcessing
         v-else-if="scanStep === 'processing'"
         :progress="scanProgress"
+        :image-url="previewUrl"
+        @cancel="handleCancelProcessing"
       />
-
+      <!-- Error -->
+     <SlipError
+        v-else-if="scanStep === 'error'"
+        :message="scanErrorMessage"
+        @retry="handleRetryScan"
+        @change="handleChangeFromError"
+    />
       <!-- Result -->
       <SlipResultForm
         v-else-if="scanStep === 'result'"
         v-model="resultData"
+        :image-url="previewUrl"
         @save="handleSaveResult"
         @rescan="handleRescan"
       />
@@ -229,17 +311,24 @@ onUnmounted(() => {
       <!-- Feedback -->
       <div
         v-if="feedbackMessage"
-        class="rounded-xl bg-blue-50 p-4 text-sm text-blue-700"
+        class="rounded-xl bg-blue-50 p-4
+               text-sm text-blue-700"
       >
         {{ feedbackMessage }}
       </div>
 
-      <!-- Information -->
-      <div class="flex gap-3 rounded-xl border border-[#DCEAF5] p-4">
+      <!-- Information: แสดงเฉพาะหน้า Upload -->
+      <div
+        v-if="scanStep === 'upload'"
+        class="flex gap-3 rounded-xl
+               border border-[#DCEAF5] p-4"
+      >
         <span class="text-[#2196F3]">ⓘ</span>
+
         <p class="text-xs leading-5 text-slate-500">
           เพื่อให้ระบบอ่านข้อความได้ถูกต้อง
-          ควรใช้ภาพสลิปที่ชัดเจน ไม่เบลอ และเห็นข้อมูลครบถ้วน
+          ควรใช้ภาพสลิปที่ชัดเจน ไม่เบลอ
+          และเห็นข้อมูลครบถ้วน
         </p>
       </div>
 
@@ -256,3 +345,4 @@ onUnmounted(() => {
 
   </MainLayout>
 </template>
+

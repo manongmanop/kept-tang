@@ -1,11 +1,15 @@
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 const props = defineProps({
   modelValue: {
     type: Object,
     required: true,
+  },
+  imageUrl: {
+    type: String,
+    default: '',
   },
 })
 
@@ -32,8 +36,17 @@ const methods = [
   'บัตรเครดิต',
 ]
 
+const errors = ref({})
+
 const formattedAmount = computed(() => {
-  return Number(props.modelValue.amount || 0).toLocaleString('th-TH')
+  const amount = Number(props.modelValue.amount)
+
+  if (!Number.isFinite(amount)) return '0.00'
+
+  return amount.toLocaleString('th-TH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
 })
 
 function updateField(field, value) {
@@ -41,41 +54,117 @@ function updateField(field, value) {
     ...props.modelValue,
     [field]: value,
   })
+
+  if (errors.value[field]) {
+    errors.value[field] = ''
+  }
+}
+
+function validateForm() {
+  const newErrors = {}
+
+  const amount = Number(props.modelValue.amount)
+
+  if (
+    props.modelValue.amount === '' ||
+    !Number.isFinite(amount) ||
+    amount <= 0
+  ) {
+    newErrors.amount = 'กรุณากรอกจำนวนเงินให้ถูกต้อง'
+  }
+
+  if (!props.modelValue.title?.trim()) {
+    newErrors.title = 'กรุณากรอกรายละเอียดรายการ'
+  }
+
+  if (!props.modelValue.category) {
+    newErrors.category = 'กรุณาเลือกหมวดหมู่'
+  }
+
+  if (!props.modelValue.date) {
+    newErrors.date = 'กรุณาเลือกวันที่'
+  }
+
+  if (!props.modelValue.time) {
+    newErrors.time = 'กรุณาเลือกเวลา'
+  }
+
+  if (!props.modelValue.method) {
+    newErrors.method = 'กรุณาเลือกช่องทางการชำระเงิน'
+  }
+
+  errors.value = newErrors
+
+  return Object.keys(newErrors).length === 0
 }
 
 function handleSave() {
-  if (
-    !props.modelValue.title?.trim() ||
-    !props.modelValue.amount ||
-    Number(props.modelValue.amount) <= 0
-  ) {
-    return
-  }
+  if (!validateForm()) return
 
   emit('save', { ...props.modelValue })
 }
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-6 pb-4">
 
     <!-- Header -->
     <div>
-      <h2 class="text-xl font-bold text-[#0D47A1]">
-        ตรวจสอบข้อมูลรายการ
-      </h2>
-      <p class="mt-1 text-sm text-slate-500">
-        กรุณาตรวจสอบข้อมูลที่อ่านได้จากสลิปก่อนบันทึก
-      </p>
+      <div class="flex items-center gap-2">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E3F2FD] text-lg">
+          ✓
+        </span>
+
+        <div>
+          <h2 class="text-lg font-bold text-[#0D47A1]">
+            ตรวจสอบข้อมูลรายการ
+          </h2>
+          <p class="text-xs text-slate-500">
+            ตรวจสอบและแก้ไขข้อมูลก่อนบันทึก
+          </p>
+        </div>
+      </div>
     </div>
 
     <!-- OCR Notice -->
-    <div class="flex gap-3 rounded-xl bg-[#E3F2FD] p-4">
-      <span class="text-[#2196F3]">ⓘ</span>
-      <p class="text-xs leading-5 text-slate-600">
-        ข้อมูลนี้ได้จากการอ่านข้อความในภาพ
-        โปรดตรวจสอบความถูกต้องอีกครั้ง
-      </p>
+    <div class="flex gap-3 rounded-xl border border-[#BBDEFB] bg-[#E3F2FD] p-4">
+      <span class="text-lg text-[#2196F3]">ⓘ</span>
+
+      <div class="space-y-1">
+        <p class="text-sm font-semibold text-[#0D47A1]">
+          กรุณาตรวจสอบข้อมูลจากสลิป
+        </p>
+
+        <p class="text-xs leading-5 text-slate-600">
+          ระบบอ่านข้อความจากภาพโดยอัตโนมัติ
+          ข้อมูลบางรายการอาจไม่ถูกต้อง
+          คุณสามารถแก้ไขข้อมูลได้ก่อนบันทึก
+        </p>
+      </div>
+    </div>
+
+    <!-- Slip Image -->
+    <div
+      v-if="imageUrl"
+      class="overflow-hidden rounded-2xl border border-[#DCEAF5] bg-slate-50"
+    >
+      <div class="flex items-center justify-between px-4 py-3">
+        <p class="text-sm font-semibold text-slate-700">
+          ภาพสลิปต้นฉบับ
+        </p>
+
+        <span class="text-xs text-slate-400">
+          ใช้ตรวจสอบข้อมูล
+        </span>
+      </div>
+
+      <div class="flex justify-center px-4 pb-4">
+        <img
+          :src="imageUrl"
+          alt="ภาพสลิปต้นฉบับ"
+          class="max-h-52 max-w-full rounded-lg object-contain"
+        />
+      </div>
     </div>
 
     <!-- Transaction Type -->
@@ -90,8 +179,8 @@ function handleSave() {
           @click="updateField('type', 'expense')"
           class="rounded-xl border py-3 text-sm font-semibold transition"
           :class="modelValue.type === 'expense'
-            ? 'border-[#2196F3] bg-[#E3F2FD] text-[#0D47A1]'
-            : 'border-slate-200 text-slate-500'"
+            ? 'border-red-300 bg-red-50 text-red-600'
+            : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'"
         >
           รายจ่าย
         </button>
@@ -101,8 +190,8 @@ function handleSave() {
           @click="updateField('type', 'income')"
           class="rounded-xl border py-3 text-sm font-semibold transition"
           :class="modelValue.type === 'income'
-            ? 'border-[#2196F3] bg-[#E3F2FD] text-[#0D47A1]'
-            : 'border-slate-200 text-slate-500'"
+            ? 'border-green-300 bg-green-50 text-green-600'
+            : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'"
         >
           รายรับ
         </button>
@@ -116,8 +205,7 @@ function handleSave() {
       </label>
 
       <div class="relative">
-        <span class="absolute left-4 top-1/2 -translate-y-1/2
-                     text-lg font-semibold text-[#2196F3]">
+        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-semibold text-[#2196F3]">
           ฿
         </span>
 
@@ -127,14 +215,23 @@ function handleSave() {
           step="0.01"
           :value="modelValue.amount"
           @input="updateField('amount', $event.target.value)"
-          class="w-full rounded-xl border border-[#DCEAF5]
-                 bg-white py-3 pl-10 pr-4 text-lg font-bold
-                 text-[#0D47A1] outline-none
-                 focus:border-[#2196F3] focus:ring-2
-                 focus:ring-[#2196F3]/10"
+          :class="[
+            'w-full rounded-xl border bg-white py-3 pl-10 pr-4 text-lg font-bold text-[#0D47A1] outline-none focus:ring-2 focus:ring-[#2196F3]/10',
+            errors.amount
+              ? 'border-red-400 focus:border-red-400'
+              : 'border-[#DCEAF5] focus:border-[#2196F3]'
+          ]"
           placeholder="0.00"
         />
       </div>
+
+      <p v-if="errors.amount" class="text-xs text-red-500">
+        {{ errors.amount }}
+      </p>
+
+      <p v-else class="text-xs text-slate-400">
+        ตัวอย่าง: {{ formattedAmount }} บาท
+      </p>
     </div>
 
     <!-- Title -->
@@ -147,11 +244,18 @@ function handleSave() {
         type="text"
         :value="modelValue.title"
         @input="updateField('title', $event.target.value)"
-        class="w-full rounded-xl border border-[#DCEAF5]
-               px-4 py-3 text-sm outline-none
-               focus:border-[#2196F3]"
-        placeholder="เช่น โอนเงินให้..."
+        :class="[
+          'w-full rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#2196F3]/10',
+          errors.title
+            ? 'border-red-400'
+            : 'border-[#DCEAF5] focus:border-[#2196F3]'
+        ]"
+        placeholder="เช่น ซื้ออาหาร, โอนเงินให้..."
       />
+
+      <p v-if="errors.title" class="text-xs text-red-500">
+        {{ errors.title }}
+      </p>
     </div>
 
     <!-- Category -->
@@ -163,11 +267,13 @@ function handleSave() {
       <select
         :value="modelValue.category"
         @change="updateField('category', $event.target.value)"
-        class="w-full rounded-xl border border-[#DCEAF5]
-               bg-white px-4 py-3 text-sm outline-none
-               focus:border-[#2196F3]"
+        :class="[
+          'w-full rounded-xl border bg-white px-4 py-3 text-sm outline-none focus:border-[#2196F3]',
+          errors.category ? 'border-red-400' : 'border-[#DCEAF5]'
+        ]"
       >
         <option value="" disabled>เลือกหมวดหมู่</option>
+
         <option
           v-for="category in categories"
           :key="category"
@@ -176,11 +282,15 @@ function handleSave() {
           {{ category }}
         </option>
       </select>
+
+      <p v-if="errors.category" class="text-xs text-red-500">
+        {{ errors.category }}
+      </p>
     </div>
 
     <!-- Date & Time -->
     <div class="grid grid-cols-2 gap-3">
-      <div class="space-y-2">
+      <div class="min-w-0 space-y-2">
         <label class="text-sm font-semibold text-slate-700">
           วันที่
         </label>
@@ -189,13 +299,18 @@ function handleSave() {
           type="date"
           :value="modelValue.date"
           @input="updateField('date', $event.target.value)"
-          class="w-full min-w-0 rounded-xl border border-[#DCEAF5]
-                 px-3 py-3 text-sm outline-none
-                 focus:border-[#2196F3]"
+          :class="[
+            'w-full min-w-0 rounded-xl border px-2 py-3 text-sm outline-none focus:border-[#2196F3]',
+            errors.date ? 'border-red-400' : 'border-[#DCEAF5]'
+          ]"
         />
+
+        <p v-if="errors.date" class="text-xs text-red-500">
+          {{ errors.date }}
+        </p>
       </div>
 
-      <div class="space-y-2">
+      <div class="min-w-0 space-y-2">
         <label class="text-sm font-semibold text-slate-700">
           เวลา
         </label>
@@ -204,10 +319,15 @@ function handleSave() {
           type="time"
           :value="modelValue.time"
           @input="updateField('time', $event.target.value)"
-          class="w-full min-w-0 rounded-xl border border-[#DCEAF5]
-                 px-3 py-3 text-sm outline-none
-                 focus:border-[#2196F3]"
+          :class="[
+            'w-full min-w-0 rounded-xl border px-2 py-3 text-sm outline-none focus:border-[#2196F3]',
+            errors.time ? 'border-red-400' : 'border-[#DCEAF5]'
+          ]"
         />
+
+        <p v-if="errors.time" class="text-xs text-red-500">
+          {{ errors.time }}
+        </p>
       </div>
     </div>
 
@@ -220,11 +340,13 @@ function handleSave() {
       <select
         :value="modelValue.method"
         @change="updateField('method', $event.target.value)"
-        class="w-full rounded-xl border border-[#DCEAF5]
-               bg-white px-4 py-3 text-sm outline-none
-               focus:border-[#2196F3]"
+        :class="[
+          'w-full rounded-xl border bg-white px-4 py-3 text-sm outline-none focus:border-[#2196F3]',
+          errors.method ? 'border-red-400' : 'border-[#DCEAF5]'
+        ]"
       >
         <option value="" disabled>เลือกช่องทาง</option>
+
         <option
           v-for="method in methods"
           :key="method"
@@ -233,22 +355,18 @@ function handleSave() {
           {{ method }}
         </option>
       </select>
+
+      <p v-if="errors.method" class="text-xs text-red-500">
+        {{ errors.method }}
+      </p>
     </div>
 
     <!-- Action Buttons -->
-    <div class="space-y-3 pt-2">
+    <div class="space-y-3 border-t border-slate-100 pt-5">
       <button
         type="button"
         @click="handleSave"
-        :disabled="
-          !modelValue.title?.trim() ||
-          !modelValue.amount ||
-          Number(modelValue.amount) <= 0
-        "
-        class="w-full rounded-xl bg-[#2196F3] py-3.5
-               text-sm font-bold text-white transition
-               hover:bg-[#1976D2] disabled:cursor-not-allowed
-               disabled:opacity-50"
+        class="w-full rounded-xl bg-[#2196F3] py-3.5 text-sm font-bold text-white transition hover:bg-[#1976D2] active:scale-[0.99]"
       >
         ยืนยันและบันทึกรายการ
       </button>
@@ -256,9 +374,7 @@ function handleSave() {
       <button
         type="button"
         @click="emit('rescan')"
-        class="w-full rounded-xl border border-[#90CAF9]
-               bg-white py-3 text-sm font-semibold
-               text-[#1976D2] hover:bg-[#F5FAFF]"
+        class="w-full rounded-xl border border-[#90CAF9] bg-white py-3 text-sm font-semibold text-[#1976D2] transition hover:bg-[#F5FAFF]"
       >
         สแกนใหม่
       </button>

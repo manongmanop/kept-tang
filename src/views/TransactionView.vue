@@ -1,7 +1,7 @@
 
 <script setup>
 import { ref, computed, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 
 import MainLayout from '../components/layout/MainLayout.vue'
 import BottomNavBar from '../components/sections/home/BottomNavBar.vue'
@@ -15,8 +15,19 @@ import TransactionSelectionBar from '../components/sections/transactions/Transac
 import TransactionDetailModal from '../components/sections/transactions/TransactionDetailModal.vue'
 import TransactionEditSheet from '../components/sections/transactions/TransactionEditSheet.vue'
 import TransactionDeleteModal from '../components/sections/transactions/TransactionDeleteModal.vue'
-const router = useRouter()
+import { useTransactions } from '../composables/useTransactions'
 
+const router = useRouter()
+const route = useRoute()
+const {
+  transactions,
+  updateTransaction,
+  deleteTransactions,
+} = useTransactions()
+
+const showSaveSuccess = ref(
+  route.query.saved === 'success'
+)
 // Navigation
 const navItems = [
   { key: 'home', label: 'หน้าหลัก' },
@@ -32,80 +43,23 @@ const searchQuery = ref('')
 const selectedFilter = ref('all')
 const selectedMonth = ref('2026-12')
 
-// Mock Transactions
-const transactions = ref([
-  {
-  id: 1,
-  title: 'ข้าวมันไก่ ร้านป้าแดง',
-  time: '12:14',
-  method: 'เงินสด',
-  amount: 65,
-  type: 'expense',
-  category: 'อาหาร',
-  date: '2026-12-03',
-  dateLabel: 'วันนี้',
-  month: '2026-12',
-},
-{
-  id: 2,
-  title: 'กาแฟ Amazon',
-  time: '08:40',
-  method: 'E-Wallet',
-  amount: 85,
-  type: 'expense',
-  category: 'อาหาร',
-  date: '2026-12-03',
-  dateLabel: 'วันนี้',
-  month: '2026-12',
-},
-{
-  id: 3,
-  title: 'เติมน้ำมัน ปตท.',
-  time: '18:05',
-  method: 'บัตรเครดิต',
-  amount: 500,
-  type: 'expense',
-  category: 'เดินทาง',
-  date: '2026-12-02',
-  dateLabel: 'เมื่อวาน',
-  month: '2026-12',
-},
-{
-  id: 4,
-  title: 'รถไฟฟ้า BTS',
-  time: '08:12',
-  method: 'E-Wallet',
-  amount: 44,
-  type: 'expense',
-  category: 'เดินทาง',
-  date: '2026-12-02',
-  dateLabel: 'เมื่อวาน',
-  month: '2026-12',
-},
-{
-  id: 5,
-  title: 'เงินเดือน',
-  time: 'ทั้งวัน',
-  method: 'โอนเงิน',
-  amount: 45000,
-  type: 'income',
-  category: 'อื่น ๆ',
-  date: '2026-12-01',
-  dateLabel: '1 ธ.ค.',
-  month: '2026-12',
-},
-])
+const sortedTransactions = computed(() => {
+  return [...transactions.value].sort((a, b) => {
+    const dateA = new Date(`${a.date}T${a.time || '00:00'}:00`)
+    const dateB = new Date(`${b.date}T${b.time || '00:00'}:00`)
 
+    return dateB - dateA
+  })
+})
 // Filter Transactions
 const filteredTransactions = computed(() => {
-  return transactions.value.filter(transaction => {
+  return sortedTransactions.value.filter(transaction => {
     const filters = appliedFilters.value
 
     const matchesSearch = transaction.title
       .toLowerCase()
       .includes(searchQuery.value.trim().toLowerCase())
 
-    // ตัวกรองเดิมด้านบน
     const matchesType =
       selectedFilter.value === 'all' ||
       transaction.type === selectedFilter.value
@@ -113,7 +67,6 @@ const filteredTransactions = computed(() => {
     const matchesMonth =
       transaction.month === selectedMonth.value
 
-    // ตัวกรองจาก Filter Sheet
     const matchesSheetType =
       filters.type === 'all' ||
       transaction.type === filters.type
@@ -150,11 +103,13 @@ const groupedTransactions = computed(() => {
   const groups = new Map()
 
   filteredTransactions.value.forEach(transaction => {
-    if (!groups.has(transaction.dateLabel)) {
-      groups.set(transaction.dateLabel, [])
+    const groupTitle = transaction.dateLabel || transaction.date
+
+    if (!groups.has(groupTitle)) {
+      groups.set(groupTitle, [])
     }
 
-    groups.get(transaction.dateLabel).push(transaction)
+    groups.get(groupTitle).push(transaction)
   })
 
   return Array.from(groups, ([title, items]) => ({
@@ -162,7 +117,6 @@ const groupedTransactions = computed(() => {
     transactions: items,
   }))
 })
-
 // Feedback
 const feedbackMessage = ref('')
 let feedbackTimeout = null
@@ -276,16 +230,12 @@ function openDeleteFromDetail(transaction) {
 }
 
 function handleSaveEdit(payload) {
-  const target = transactions.value.find((t) => t.id === payload.id)
-  if (target) {
-    target.title = payload.title
-    target.amount = payload.amount
-    target.category = payload.category
-    target.method = payload.method
-    target.note = payload.note
-  }
+  updateTransaction(payload.id, payload)
+
   showEditSheet.value = false
   exitSelectionMode()
+
+  showFeedback('แก้ไขรายการเรียบร้อยแล้ว')
 }
 
 function handleConfirmDelete() {
@@ -296,12 +246,15 @@ function handleConfirmDelete() {
         ? [activeTransaction.value.id]
         : []
 
-  transactions.value = transactions.value.filter(
-    (t) => !idsToDelete.includes(t.id)
-  )
+  if (idsToDelete.length === 0) return
+
+  deleteTransactions(idsToDelete)
+
   showDeleteModal.value = false
   activeTransaction.value = null
   exitSelectionMode()
+
+  showFeedback('ลบรายการเรียบร้อยแล้ว')
 }
 
 function handleTabChange(tabKey) {
@@ -323,9 +276,9 @@ onUnmounted(() => {
 const isFilterSheetOpen = ref(false)
 
 const appliedFilters = ref({
-  datePreset: 'month',
+ datePreset: 'month',
   startDate: '2026-12-01',
-  endDate: '2026-12-04',
+  endDate: '2026-12-31',
   type: 'all',
   categories: [],
   methods: [],
@@ -337,6 +290,22 @@ function handleApplyFilters(filters) {
 </script>
 
 <template>
+  <div
+ 
+  class="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4"
+>
+  <span class="text-lg text-green-600">✓</span>
+
+  <div>
+    <p class="text-sm font-semibold text-green-700">
+      บันทึกรายการสำเร็จ
+    </p>
+
+    <p class="text-xs text-green-600">
+      เพิ่มรายการใหม่ลงในธุรกรรมของคุณแล้ว
+    </p>
+  </div>
+</div>
   <MainLayout
     :nav-items="navItems"
     :active-tab="activeTab"
@@ -344,6 +313,34 @@ function handleApplyFilters(filters) {
     @add="handleAdd"
   >
     <div class="space-y-5">
+       <!-- Save Success -->
+  <div
+    v-if="showSaveSuccess"
+    role="status"
+    class="flex items-center gap-3 rounded-xl
+           border border-green-200 bg-green-50 p-4"
+  >
+    <span class="text-lg text-green-600">✓</span>
+
+    <div class="flex-1">
+      <p class="text-sm font-semibold text-green-700">
+        บันทึกรายการสำเร็จ
+      </p>
+
+      <p class="text-xs text-green-600">
+        เพิ่มรายการใหม่ลงในธุรกรรมของคุณแล้ว
+      </p>
+    </div>
+
+    <button
+      type="button"
+      aria-label="ปิดข้อความแจ้งเตือน"
+      @click="showSaveSuccess = false"
+      class="text-green-600"
+    >
+      ✕
+    </button>
+  </div>
       <!-- Selection Bar or Header -->
       <TransactionSelectionBar
         v-if="selectionMode"
