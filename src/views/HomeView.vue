@@ -14,8 +14,30 @@ import RecentTransactionsCard from '../components/sections/home/RecentTransactio
 import BottomNavBar from '../components/sections/home/BottomNavBar.vue'
 import FinancialInsight from '../components/sections/home/FinancialInsight.vue'
 import AccountSwitcherSheet from '../components/sections/home/AccountSwitcherSheet.vue'
+import AddActionMenu from '../components/sections/common/AddActionMenu.vue'
 // Navigation State (Mock)
 const router = useRouter()
+
+const isAddMenuOpen = ref(false)
+function handleAdd() {
+  isAddMenuOpen.value = !isAddMenuOpen.value
+}
+
+function handleAddAction(action) {
+  switch (action) {
+    case 'scan':
+      showFeedback('ฟังก์ชันสแกนสลิปกำลังอยู่ระหว่างพัฒนา')
+      break
+
+    case 'voice':
+      showFeedback('ฟังก์ชันพูดบันทึกกำลังอยู่ระหว่างพัฒนา')
+      break
+
+    case 'manual':
+      showFeedback('ฟังก์ชันเพิ่มรายการกำลังอยู่ระหว่างพัฒนา')
+      break
+  }
+}
 
 const navItems = [
   { key: 'home', label: 'หน้าหลัก' },
@@ -314,10 +336,17 @@ onUnmounted(() => {
       <BottomNavBar
         :nav-items="navItems"
         :active-tab="activeTab"
+        :add-menu-open="isAddMenuOpen"
         @change-tab="handleTabChange"
-        @add="handleAddTransaction"
+        @add="handleAdd"
       />
     </template>
+
+    <!-- Add Action Menu -->
+    <AddActionMenu
+      v-model="isAddMenuOpen"
+      @select="handleAddAction"
+    />
 
     <AccountSwitcherSheet
       :show="showAccountSwitcher"

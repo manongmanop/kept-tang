@@ -3,7 +3,11 @@ defineProps({
   active: {
     type: String,
     default: 'home'
-  }
+  },
+  addMenuOpen: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['navigate', 'add'])
@@ -31,12 +35,14 @@ const menus = [
       </template>
 
       <button
+        type="button"
         @click="emit('add')"
-        class="-mt-8 flex h-18 w-18 items-center justify-center rounded-full bg-[#2196F3] text-4xl text-white shadow-lg transition hover:bg-[#1976D2]"
         aria-label="เพิ่มรายการ"
-      >
-        +
-      </button>
+        class="-mt-8 flex h-18 w-18 items-center justify-center
+              rounded-full bg-[#2196F3] text-4xl text-white shadow-lg"
+            >
+         {{ addMenuOpen ? '×' :       '+' }}
+        </button>
 
       <template v-for="menu in menus.slice(2)" :key="menu.value">
         <button
