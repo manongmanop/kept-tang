@@ -14,6 +14,7 @@ import AccountsManageView from '../views/AccountsManageView.vue'
 import AccountCreateView from '../views/AccountCreateView.vue'
 import AccountEditView from '../views/AccountEditView.vue'
 import ReportsView from '../views/ReportsView.vue'
+import ScanSlipView from '../views/ScanSlipView.vue'
 const routes = [
     {
         path: '/',
@@ -85,6 +86,11 @@ const routes = [
         name: 'reports',
         component: ReportsView,
     },
+    {
+        path: '/scan-slip',
+        name: 'scan-slip',
+        component: ScanSlipView,
+},
 ]
 
 const router = createRouter({
