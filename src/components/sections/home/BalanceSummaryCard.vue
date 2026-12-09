@@ -19,7 +19,13 @@ const props = defineProps({
     type: Number,
     required: true,
   },
+  accountLabel: {
+    type: String,
+    default: 'ทุกบัญชี (4)',
+  },
 })
+
+defineEmits(['open-account-switcher'])
 
 const formattedBalance = computed(() => formatBaht(props.balance, { decimals: 2 }))
 const formattedIncome = computed(() => formatBaht(Math.abs(props.income), { showSign: true }))
@@ -32,9 +38,20 @@ const formattedExpense = computed(() => formatBaht(-Math.abs(props.expense), { s
     class="rounded-3xl bg-primary p-6 text-white
            shadow-lg shadow-primary/20"
   >
-    <p class="text-xs font-medium text-blue-100/90 sm:text-sm">
-      ยอดคงเหลือรวม<span v-if="periodLabel"> · {{ periodLabel }}</span>
-    </p>
+    <div class="flex items-center justify-between gap-2">
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold text-white cursor-pointer hover:bg-white/20 transition-colors"
+        @click="$emit('open-account-switcher')"
+      >
+        <span>{{ accountLabel }}</span>
+        <span class="text-[10px]">▾</span>
+      </button>
+
+      <p class="text-xs font-medium text-blue-100/90 sm:text-sm">
+        <span v-if="periodLabel">{{ periodLabel }}</span>
+      </p>
+    </div>
 
     <p class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
       {{ formattedBalance }}

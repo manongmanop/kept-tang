@@ -13,6 +13,7 @@ import MonthlyBudgetCard from '../components/sections/home/MonthlyBudgetCard.vue
 import RecentTransactionsCard from '../components/sections/home/RecentTransactionsCard.vue'
 import BottomNavBar from '../components/sections/home/BottomNavBar.vue'
 import FinancialInsight from '../components/sections/home/FinancialInsight.vue'
+import AccountSwitcherSheet from '../components/sections/home/AccountSwitcherSheet.vue'
 // Navigation State (Mock)
 const router = useRouter()
 
@@ -23,6 +24,66 @@ const navItems = [
   { key: 'reports', label: 'รายงาน' },
 ]
 const activeTab = ref('home')
+
+// Account Switcher State
+const showAccountSwitcher = ref(false)
+const selectedAccountId = ref('all')
+
+const accounts = ref([
+  {
+    id: 'all',
+    name: 'ทุกบัญชี',
+    subtitle: 'ยอดรวมทุกบัญชีที่ใช้งาน',
+    balance: 84250,
+    color: '#0D47A1',
+  },
+  {
+    id: 'kbank',
+    name: 'กสิกรไทย · ออมทรัพย์',
+    subtitle: '•••• 4821',
+    balance: 52300,
+    color: '#2196F3',
+  },
+  {
+    id: 'scb',
+    name: 'ไทยพาณิชย์ · ออมทรัพย์',
+    subtitle: '•••• 7730',
+    balance: 21950,
+    color: '#90CAF9',
+  },
+  {
+    id: 'ktb',
+    name: 'กรุงไทย · กระแสรายวัน',
+    subtitle: '•••• 1196',
+    balance: 7500,
+    color: '#7E57C2',
+  },
+  {
+    id: 'cash',
+    name: 'เงินสดในมือ',
+    subtitle: 'ไม่ผูกธนาคาร',
+    balance: 2500,
+    color: '#B0BEC5',
+  },
+])
+
+const selectedAccount = computed(
+  () =>
+    accounts.value.find((acc) => acc.id === selectedAccountId.value) ||
+    accounts.value[0]
+)
+
+const selectedAccountLabel = computed(() => {
+  if (selectedAccount.value.id === 'all') {
+    return `ทุกบัญชี (${accounts.value.length - 1})`
+  }
+  return selectedAccount.value.name
+})
+
+function handleSelectAccount(accountId) {
+  selectedAccountId.value = accountId
+  showAccountSwitcher.value = false
+}
 
 // Profile Mock Data
 const userProfile = ref({
@@ -216,9 +277,11 @@ onUnmounted(() => {
         <!-- Left / Primary Column -->
         <div class="space-y-4 lg:col-span-6">
           <BalanceSummaryCard
-            :balance="currentDataset.summary.balance"
+            :balance="selectedAccountId === 'all' ? currentDataset.summary.balance : selectedAccount.balance"
             :income="currentDataset.summary.income"
             :expense="currentDataset.summary.expense"
+            :account-label="selectedAccountLabel"
+            @open-account-switcher="showAccountSwitcher = true"
           />
 
           <QuickActionButtons
@@ -255,5 +318,15 @@ onUnmounted(() => {
         @add="handleAddTransaction"
       />
     </template>
+
+    <AccountSwitcherSheet
+      :show="showAccountSwitcher"
+      :accounts="accounts"
+      :selected-account-id="selectedAccountId"
+      @close="showAccountSwitcher = false"
+      @select="handleSelectAccount"
+      @add-account="showAccountSwitcher = false; router.push('/accounts/add')"
+      @manage-accounts="showAccountSwitcher = false; router.push('/accounts')"
+    />
   </MainLayout>
 </template>
