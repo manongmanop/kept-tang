@@ -11,7 +11,17 @@ defineProps({
     type: Array,
     default: () => [],
   },
+  selectionMode: {
+    type: Boolean,
+    default: false,
+  },
+  selectedIds: {
+    type: Array,
+    default: () => [],
+  },
 })
+
+defineEmits(['item-click', 'item-long-press'])
 </script>
 
 <template>
@@ -24,6 +34,10 @@ defineProps({
       v-for="transaction in transactions"
       :key="transaction.id"
       :transaction="transaction"
+      :selection-mode="selectionMode"
+      :selected="selectedIds.includes(transaction.id)"
+      @click="$emit('item-click', $event)"
+      @long-press="$emit('item-long-press', $event)"
     />
   </section>
 </template>
