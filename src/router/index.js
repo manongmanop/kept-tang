@@ -10,6 +10,9 @@ import AddTransactionView from '../views/AddTransactionView.vue'
 import CategoriesView from '../views/CategoriesView.vue'
 import BudgetView from '../views/BudgetView.vue'
 import BudgetEditView from '../views/BudgetEditView.vue'
+import AccountsManageView from '../views/AccountsManageView.vue'
+import AccountCreateView from '../views/AccountCreateView.vue'
+import AccountEditView from '../views/AccountEditView.vue'
 const routes = [
     {
         path: '/',
@@ -60,6 +63,21 @@ const routes = [
         path: '/budget/edit',
         name: 'budget-edit',
         component: BudgetEditView,
+    },
+    {
+        path: '/accounts',
+        name: 'accounts-manage',
+        component: AccountsManageView,
+    },
+    {
+        path: '/accounts/add',
+        name: 'accounts-add',
+        component: AccountCreateView,
+    },
+    {
+        path: '/accounts/:id/edit',
+        name: 'accounts-edit',
+        component: AccountEditView,
     },
 ]
 
