@@ -6,6 +6,7 @@ import ForgotPasswordView from '../views/ForgotPasswordView.vue'
 import DashboardView from '../views/DashboardView.vue'
 import HomeView from '../views/HomeView.vue'
 import TransactionsView from '../views/TransactionView.vue'
+import AddTransactionView from '../views/AddTransactionView.vue'
 import CategoriesView from '../views/CategoriesView.vue'
 import BudgetView from '../views/BudgetView.vue'
 import BudgetEditView from '../views/BudgetEditView.vue'
@@ -39,6 +40,11 @@ const routes = [
         path: '/transactions',
         name: 'transactions',
         component: TransactionsView,
+    },
+    {
+        path: '/transactions/add',
+        name: 'transaction-add',
+        component: AddTransactionView,
     },
     {
         path: '/categories',

@@ -1,6 +1,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import DatePickerSheet from './DatePickerSheet.vue'
 
 const props = defineProps({
   modelValue: {
@@ -35,6 +36,7 @@ const types = [
   { key: 'all', label: 'ทั้งหมด' },
   { key: 'expense', label: 'รายจ่าย' },
   { key: 'income', label: 'รายรับ' },
+  { key: 'transfer', label: 'โอนย้าย' },
 ]
 
 const categories = [
@@ -68,6 +70,47 @@ const endDate = ref(getToday())
 const selectedType = ref('expense')
 const selectedCategories = ref(['อาหาร', 'เดินทาง'])
 const selectedMethods = ref(['E-Wallet'])
+
+// DatePicker Sheet State
+const showDatePicker = ref(false)
+const datePickerTarget = ref('start')
+
+const thaiShortMonths = [
+  'ม.ค.',
+  'ก.พ.',
+  'มี.ค.',
+  'เม.ย.',
+  'พ.ค.',
+  'มิ.ย.',
+  'ก.ค.',
+  'ส.ค.',
+  'ก.ย.',
+  'ต.ค.',
+  'พ.ย.',
+  'ธ.ค.',
+]
+
+function formatThaiShortDate(isoDate) {
+  if (!isoDate) return ''
+  const [y, m, d] = isoDate.split('-')
+  if (!y || !m || !d) return isoDate
+  return `${Number(d)} ${thaiShortMonths[Number(m) - 1]} ${Number(y) + 543}`
+}
+
+function openDatePicker(target) {
+  datePickerTarget.value = target
+  showDatePicker.value = true
+}
+
+function handleDatePickerConfirm({ date }) {
+  if (datePickerTarget.value === 'start') {
+    startDate.value = date
+  } else {
+    endDate.value = date
+  }
+  datePreset.value = 'custom'
+  showDatePicker.value = false
+}
 
 // Keep draft in sync when opening the sheet
 watch(
@@ -267,37 +310,39 @@ function applyFilters() {
             <!-- Custom Date -->
             <section>
               <div class="grid grid-cols-2 gap-3">
-                <label class="min-w-0">
+                <div class="min-w-0">
                   <span class="mb-3 block font-bold text-primary">
                     ตั้งแต่
                   </span>
 
-                  <input
-                    v-model="startDate"
-                    type="date"
-                    @change="datePreset = 'custom'"
+                  <button
+                    type="button"
+                    @click="openDatePicker('start')"
                     class="w-full min-w-0 rounded-2xl border
                            border-border bg-white px-3 py-4
-                           text-sm text-primary outline-none
-                           focus:border-primary"
-                  />
-                </label>
+                           text-left text-sm text-primary outline-none
+                           focus:border-primary cursor-pointer"
+                  >
+                    {{ formatThaiShortDate(startDate) }}
+                  </button>
+                </div>
 
-                <label class="min-w-0">
+                <div class="min-w-0">
                   <span class="mb-3 block font-bold text-primary">
                     ถึง
                   </span>
 
-                  <input
-                    v-model="endDate"
-                    type="date"
-                    @change="datePreset = 'custom'"
+                  <button
+                    type="button"
+                    @click="openDatePicker('end')"
                     class="w-full min-w-0 rounded-2xl border
                            border-border bg-white px-3 py-4
-                           text-sm text-primary outline-none
-                           focus:border-primary"
-                  />
-                </label>
+                           text-left text-sm text-primary outline-none
+                           focus:border-primary cursor-pointer"
+                  >
+                    {{ formatThaiShortDate(endDate) }}
+                  </button>
+                </div>
               </div>
 
               <p
@@ -399,6 +444,14 @@ function applyFilters() {
         </section>
       </div>
     </Transition>
+
+    <DatePickerSheet
+      :show="showDatePicker"
+      :model-value="datePickerTarget === 'start' ? startDate : endDate"
+      :show-time="false"
+      @close="showDatePicker = false"
+      @confirm="handleDatePickerConfirm"
+    />
   </Teleport>
 </template>
 
