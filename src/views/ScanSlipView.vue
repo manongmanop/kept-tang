@@ -131,27 +131,50 @@ function handleRescan() {
 }
 
 // บันทึกผลลัพธ์
+
 function handleSaveResult(data) {
   try {
-    // ตรวจสอบข้อมูลเบื้องต้น
+    // ตรวจสอบข้อมูลพื้นฐาน
+    if (!data || typeof data !== 'object') {
+      feedbackMessage.value = 'ไม่พบข้อมูลรายการ'
+      return
+    }
+
+    const amount = Number(data.amount)
+
+    const isValidDate =
+      /^\d{4}-\d{2}-\d{2}$/.test(data.date || '') &&
+      !Number.isNaN(new Date(`${data.date}T00:00:00`).getTime()) &&
+      new Date(`${data.date}T00:00:00`).toISOString().slice(0, 10) === data.date
+
+    const isValidTime =
+      /^([01]\d|2[0-3]):[0-5]\d$/.test(data.time || '')
+
     if (
       !data.title?.trim() ||
-      !Number.isFinite(Number(data.amount)) ||
-      Number(data.amount) <= 0 ||
-      !data.date ||
-      !data.time ||
-      !data.category ||
-      !data.method ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      !isValidDate ||
+      !isValidTime ||
+      !data.category?.trim() ||
+      !data.method?.trim() ||
       !['income', 'expense'].includes(data.type)
     ) {
-      feedbackMessage.value = 'กรุณาตรวจสอบข้อมูลให้ครบถ้วน'
+      feedbackMessage.value = 'กรุณาตรวจสอบข้อมูลให้ครบถ้วนและถูกต้อง'
       return
     }
 
     // เพิ่มรายการลง Mock Transaction
-    const savedTransaction = addTransaction(data)
+    const savedTransaction = addTransaction({
+      ...data,
+      title: data.title.trim(),
+      amount,
+    })
 
     console.log('Saved transaction:', savedTransaction)
+
+    // ป้องกันการกดบันทึกซ้ำ
+    handleRemoveImage()
 
     // กลับไปหน้า Transactions
     router.push({
@@ -168,6 +191,7 @@ function handleSaveResult(data) {
   }
 }
 
+
 // Navigation
 function handleBack() {
   router.push({ name: 'home' })
@@ -182,6 +206,7 @@ function handleTabChange(tabKey) {
 function handleScanError(message) {
   clearInterval(processingTimer)
   processingTimer = null
+  scanProgress.value = 0
 
   scanErrorMessage.value =
     message || 'ระบบไม่สามารถอ่านข้อความจากสลิปได้'

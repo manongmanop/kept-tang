@@ -60,11 +60,12 @@ function updateField(field, value) {
   }
 }
 
+
 function validateForm() {
   const newErrors = {}
-
   const amount = Number(props.modelValue.amount)
 
+  // ตรวจสอบจำนวนเงิน
   if (
     props.modelValue.amount === '' ||
     !Number.isFinite(amount) ||
@@ -73,23 +74,41 @@ function validateForm() {
     newErrors.amount = 'กรุณากรอกจำนวนเงินให้ถูกต้อง'
   }
 
+  // ตรวจสอบรายละเอียด
   if (!props.modelValue.title?.trim()) {
     newErrors.title = 'กรุณากรอกรายละเอียดรายการ'
   }
 
-  if (!props.modelValue.category) {
+  // ตรวจสอบประเภท
+  if (!['income', 'expense'].includes(props.modelValue.type)) {
+    newErrors.type = 'กรุณาเลือกประเภทรายการ'
+  }
+
+  // ตรวจสอบหมวดหมู่
+  if (!props.modelValue.category?.trim()) {
     newErrors.category = 'กรุณาเลือกหมวดหมู่'
   }
 
-  if (!props.modelValue.date) {
-    newErrors.date = 'กรุณาเลือกวันที่'
+  // ตรวจสอบวันที่
+  const date = props.modelValue.date
+  const validDate =
+    /^\d{4}-\d{2}-\d{2}$/.test(date || '') &&
+    !Number.isNaN(new Date(`${date}T00:00:00`).getTime()) &&
+    new Date(`${date}T00:00:00`).toISOString().slice(0, 10) === date
+
+  if (!validDate) {
+    newErrors.date = 'กรุณาเลือกวันที่ให้ถูกต้อง'
   }
 
-  if (!props.modelValue.time) {
-    newErrors.time = 'กรุณาเลือกเวลา'
+  // ตรวจสอบเวลา
+  const time = props.modelValue.time
+
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) {
+    newErrors.time = 'กรุณาเลือกเวลาให้ถูกต้อง'
   }
 
-  if (!props.modelValue.method) {
+  // ตรวจสอบช่องทางการชำระเงิน
+  if (!props.modelValue.method?.trim()) {
     newErrors.method = 'กรุณาเลือกช่องทางการชำระเงิน'
   }
 
@@ -98,6 +117,24 @@ function validateForm() {
   return Object.keys(newErrors).length === 0
 }
 
+// ตรวจสอบวันที่
+const date = props.modelValue.date
+
+const validDate =
+  /^\d{4}-\d{2}-\d{2}$/.test(date || '') &&
+  !Number.isNaN(new Date(`${date}T00:00:00`).getTime()) &&
+  new Date(`${date}T00:00:00`).toISOString().slice(0, 10) === date
+
+if (!validDate) {
+  newErrors.date = 'กรุณาเลือกวันที่ให้ถูกต้อง'
+}
+
+// ตรวจสอบเวลา
+const time = props.modelValue.time
+
+if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) {
+  newErrors.time = 'กรุณาเลือกเวลาให้ถูกต้อง'
+}
 function handleSave() {
   if (!validateForm()) return
 

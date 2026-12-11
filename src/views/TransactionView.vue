@@ -1,6 +1,5 @@
-
 <script setup>
-import { ref, computed, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 
 import MainLayout from '../components/layout/MainLayout.vue'
@@ -28,6 +27,19 @@ const {
 const showSaveSuccess = ref(
   route.query.saved === 'success'
 )
+onMounted(() => {
+  if (showSaveSuccess.value) {
+    const query = { ...route.query }
+    delete query.saved
+
+    router.replace({
+      name: route.name,
+      params: route.params,
+      query,
+      hash: route.hash,
+    })
+  }
+})
 // Navigation
 const navItems = [
   { key: 'home', label: 'หน้าหลัก' },
@@ -43,12 +55,21 @@ const searchQuery = ref('')
 const selectedFilter = ref('all')
 const selectedMonth = ref('2026-12')
 
+function getTransactionTimestamp(transaction) {
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(transaction.time || '')
+    ? transaction.time
+    : '00:00'
+
+  const timestamp = new Date(
+    `${transaction.date}T${time}:00`
+  ).getTime()
+
+  return Number.isFinite(timestamp) ? timestamp : 0
+}
+
 const sortedTransactions = computed(() => {
   return [...transactions.value].sort((a, b) => {
-    const dateA = new Date(`${a.date}T${a.time || '00:00'}:00`)
-    const dateB = new Date(`${b.date}T${b.time || '00:00'}:00`)
-
-    return dateB - dateA
+    return getTransactionTimestamp(b) - getTransactionTimestamp(a)
   })
 })
 // Filter Transactions
@@ -290,22 +311,6 @@ function handleApplyFilters(filters) {
 </script>
 
 <template>
-  <div
- 
-  class="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4"
->
-  <span class="text-lg text-green-600">✓</span>
-
-  <div>
-    <p class="text-sm font-semibold text-green-700">
-      บันทึกรายการสำเร็จ
-    </p>
-
-    <p class="text-xs text-green-600">
-      เพิ่มรายการใหม่ลงในธุรกรรมของคุณแล้ว
-    </p>
-  </div>
-</div>
   <MainLayout
     :nav-items="navItems"
     :active-tab="activeTab"
