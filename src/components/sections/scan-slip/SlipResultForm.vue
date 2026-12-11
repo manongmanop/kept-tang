@@ -61,6 +61,7 @@ function updateField(field, value) {
 }
 
 
+
 function validateForm() {
   const newErrors = {}
   const amount = Number(props.modelValue.amount)
@@ -91,10 +92,21 @@ function validateForm() {
 
   // ตรวจสอบวันที่
   const date = props.modelValue.date
+  const dateParts = date?.split('-').map(Number)
+
   const validDate =
     /^\d{4}-\d{2}-\d{2}$/.test(date || '') &&
-    !Number.isNaN(new Date(`${date}T00:00:00`).getTime()) &&
-    new Date(`${date}T00:00:00`).toISOString().slice(0, 10) === date
+    dateParts?.length === 3 &&
+    (() => {
+      const [year, month, day] = dateParts
+      const parsed = new Date(year, month - 1, day)
+
+      return (
+        parsed.getFullYear() === year &&
+        parsed.getMonth() === month - 1 &&
+        parsed.getDate() === day
+      )
+    })()
 
   if (!validDate) {
     newErrors.date = 'กรุณาเลือกวันที่ให้ถูกต้อง'
@@ -117,29 +129,12 @@ function validateForm() {
   return Object.keys(newErrors).length === 0
 }
 
-// ตรวจสอบวันที่
-const date = props.modelValue.date
-
-const validDate =
-  /^\d{4}-\d{2}-\d{2}$/.test(date || '') &&
-  !Number.isNaN(new Date(`${date}T00:00:00`).getTime()) &&
-  new Date(`${date}T00:00:00`).toISOString().slice(0, 10) === date
-
-if (!validDate) {
-  newErrors.date = 'กรุณาเลือกวันที่ให้ถูกต้อง'
-}
-
-// ตรวจสอบเวลา
-const time = props.modelValue.time
-
-if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) {
-  newErrors.time = 'กรุณาเลือกเวลาให้ถูกต้อง'
-}
 function handleSave() {
   if (!validateForm()) return
 
   emit('save', { ...props.modelValue })
 }
+
 </script>
 
 <template>
@@ -211,6 +206,7 @@ function handleSave() {
       </label>
 
       <div class="grid grid-cols-2 gap-3">
+        
         <button
           type="button"
           @click="updateField('type', 'expense')"
@@ -233,6 +229,9 @@ function handleSave() {
           รายรับ
         </button>
       </div>
+      <p v-if="errors.type" class="text-xs text-red-500">
+  {{ errors.type }}
+</p>
     </div>
 
     <!-- Amount -->
