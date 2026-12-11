@@ -237,6 +237,10 @@ function handlePeriodChange(periodKey) {
 }
 
 function handleQuickAction(action) {
+   if (action === 'voice') {
+    router.push({ name: 'voice-record' })
+    return
+  }
   showFeedback(`กำลังเปิดฟีเจอร์ "${action.label}" (โหมดทดสอบ Frontend)`)
 }
 

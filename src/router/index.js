@@ -15,6 +15,7 @@ import AccountCreateView from '../views/AccountCreateView.vue'
 import AccountEditView from '../views/AccountEditView.vue'
 import ReportsView from '../views/ReportsView.vue'
 import ScanSlipView from '../views/ScanSlipView.vue'
+import VoiceRecordView from '../views/VoiceRecordView.vue'
 const routes = [
     {
         path: '/',
@@ -90,7 +91,12 @@ const routes = [
         path: '/scan-slip',
         name: 'scan-slip',
         component: ScanSlipView,
-},
+    },
+    {
+        path: '/voice-record',
+        name: 'voice-record',
+        component: VoiceRecordView,
+    },
 ]
 
 const router = createRouter({
