@@ -26,15 +26,15 @@ function handleAdd() {
 function handleAddAction(action) {
   switch (action) {
     case 'scan':
-      showFeedback('ฟังก์ชันสแกนสลิปกำลังอยู่ระหว่างพัฒนา')
+      router.push({ name: 'scan-slip' })
       break
 
     case 'voice':
-      showFeedback('ฟังก์ชันพูดบันทึกกำลังอยู่ระหว่างพัฒนา')
+      router.push({ name: 'voice-record' })
       break
 
     case 'manual':
-      showFeedback('ฟังก์ชันเพิ่มรายการกำลังอยู่ระหว่างพัฒนา')
+      router.push({ name: 'transaction-add' })
       break
   }
 }
@@ -237,15 +237,24 @@ function handlePeriodChange(periodKey) {
 }
 
 function handleQuickAction(action) {
-   if (action === 'voice') {
+  const key = action?.key ?? action
+  if (key === 'voice') {
     router.push({ name: 'voice-record' })
+    return
+  }
+  if (key === 'scan') {
+    router.push({ name: 'scan-slip' })
+    return
+  }
+  if (key === 'manual') {
+    router.push({ name: 'transaction-add' })
     return
   }
   showFeedback(`กำลังเปิดฟีเจอร์ "${action.label}" (โหมดทดสอบ Frontend)`)
 }
 
 function handleAddTransaction() {
-  showFeedback('กำลังเปิดหน้าต่างบันทึกรายการใหม่ (โหมดทดสอบ Frontend)')
+  router.push({ name: 'transaction-add' })
 }
 
 function handleTabChange(tabKey) {
