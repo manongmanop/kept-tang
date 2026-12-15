@@ -50,7 +50,7 @@ function handleTabChange(tabKey) {
 }
 
 function handleAdd() {
-  router.push({ name: 'transactions' })
+  router.push({ name: 'transaction-add' })
 }
 
 function handleGeneralSelect(item) {

@@ -288,6 +288,7 @@ onUnmounted(() => {
         :date-label="userProfile.dateLabel"
         :user-name="userProfile.userName"
         :avatar-initial="userProfile.avatarInitial"
+        @open-settings="router.push({ name: 'setting' })"
       />
 
       <!-- Period Filter Tabs -->

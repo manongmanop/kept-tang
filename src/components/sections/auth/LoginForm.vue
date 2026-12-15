@@ -1,5 +1,8 @@
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 
 // Form State
 const username = ref('')
@@ -30,7 +33,7 @@ const handleLogin = async () => {
       rememberMe: rememberMe.value,
     })
 
-    alert('ทดสอบการเข้าสู่ระบบสำเร็จ')
+    router.push('/home')
 
   } catch (error) {
     errorMessage.value = 'เกิดข้อผิดพลาด กรุณาลองใหม่'

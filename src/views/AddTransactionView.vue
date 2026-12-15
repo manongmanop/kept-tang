@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useTransactions } from '../composables/useTransactions'
 
 import AddTransactionHeader from '../components/sections/transactions/add/AddTransactionHeader.vue'
 import AddTransactionTypeTabs from '../components/sections/transactions/add/AddTransactionTypeTabs.vue'
@@ -10,6 +11,7 @@ import AddTransactionTransferForm from '../components/sections/transactions/add/
 import DatePickerSheet from '../components/sections/transactions/DatePickerSheet.vue'
 
 const router = useRouter()
+const { addTransaction } = useTransactions()
 
 const activeType = ref('expense') // 'expense' | 'income' | 'transfer'
 const mode = ref('quick') // 'quick' | 'detail'
@@ -82,6 +84,58 @@ function goBack() {
 
 function handleSubmit() {
   if (isTransferInvalid.value) return
+
+  const parseAmount = (val) => Number(String(val).replace(/,/g, '')) || 0
+  const month = isoDate.value.slice(0, 7)
+
+  if (activeType.value === 'expense') {
+    const amount = parseAmount(expenseAmount.value)
+    if (amount <= 0) return
+    addTransaction({
+      title: expenseTitle.value.trim() || expenseCategory.value,
+      amount,
+      type: 'expense',
+      category: expenseCategory.value,
+      method: expenseMethod.value,
+      date: isoDate.value,
+      time: timeLabel.value,
+      dateLabel: dateLabel.value,
+      month,
+      note: expenseNote.value.trim(),
+      source: 'กรอกเอง',
+    })
+  } else if (activeType.value === 'income') {
+    const amount = parseAmount(incomeAmount.value)
+    if (amount <= 0) return
+    addTransaction({
+      title: incomeTitle.value.trim() || incomeCategory.value,
+      amount,
+      type: 'income',
+      category: incomeCategory.value,
+      method: incomeMethod.value,
+      date: isoDate.value,
+      time: timeLabel.value,
+      dateLabel: dateLabel.value,
+      month,
+      note: incomeNote.value.trim(),
+      source: 'กรอกเอง',
+    })
+  } else {
+    const amount = parseAmount(transferAmount.value)
+    addTransaction({
+      title: `โอนย้าย: ${transferFromAccount.value} → ${transferToAccount.value}`,
+      amount,
+      type: 'transfer',
+      category: 'โอนย้าย',
+      method: 'โอนเงิน',
+      date: isoDate.value,
+      time: timeLabel.value,
+      dateLabel: dateLabel.value,
+      month,
+      source: 'กรอกเอง',
+    })
+  }
+
   router.push({ name: 'transactions' })
 }
 </script>

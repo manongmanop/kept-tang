@@ -40,6 +40,7 @@ function handleNavSelect(key) {
   if (key === 'home') router.push({ name: 'home' })
   else if (key === 'transactions') router.push({ name: 'transactions' })
   else if (key === 'budget') router.push({ name: 'budget' })
+  else if (key === 'reports') router.push({ name: 'reports' })
 }
 </script>
 
@@ -67,6 +68,7 @@ function handleNavSelect(key) {
         :nav-items="navItems"
         active-tab="budget"
         @change-tab="handleNavSelect"
+        @add="router.push({ name: 'transaction-add' })"
       />
     </div>
   </div>

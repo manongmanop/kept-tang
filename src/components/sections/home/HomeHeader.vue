@@ -17,6 +17,8 @@ const props = defineProps({
   }
 })
 
+defineEmits(['open-settings'])
+
 const displayInitial = computed(() => {
   if (props.avatarInitial?.trim()) {
     return props.avatarInitial.trim().charAt(0)
@@ -38,13 +40,15 @@ const displayInitial = computed(() => {
       </h1>
     </div>
 
-    <div
+    <button
+      type="button"
       class="flex h-11 w-11 shrink-0 items-center justify-center
              rounded-full bg-border/80 text-base font-bold
-             text-primary shadow-xs"
+             text-primary shadow-xs cursor-pointer hover:bg-border transition-colors"
       :aria-label="`โปรไฟล์ คุณ${userName}`"
+      @click="$emit('open-settings')"
     >
       {{ displayInitial }}
-    </div>
+    </button>
   </header>
 </template>

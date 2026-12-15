@@ -1,5 +1,8 @@
 <script setup>
 import { ref, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 
 import DashboardLayout from '../components/layout/DashboardLayout.vue'
 import DashboardHeader from '../components/sections/dashboard/DashboardHeader.vue'
@@ -83,15 +86,32 @@ function showFeedback(message) {
 }
 
 function handleQuickAction(action) {
+  const key = action?.key ?? action
+  if (key === 'voice') {
+    router.push({ name: 'voice-record' })
+    return
+  }
+  if (key === 'scan') {
+    router.push({ name: 'scan-slip' })
+    return
+  }
+  if (key === 'manual') {
+    router.push({ name: 'transaction-add' })
+    return
+  }
   showFeedback(`กำลังเปิดฟีเจอร์ "${action.label}" (โหมดทดสอบ Frontend)`)
 }
 
 function handleAddTransaction() {
-  showFeedback('กำลังเปิดหน้าต่างบันทึกรายการใหม่ (โหมดทดสอบ Frontend)')
+  router.push({ name: 'transaction-add' })
 }
 
 function handleTabChange(tabKey) {
   activeTab.value = tabKey
+  if (router.hasRoute(tabKey)) {
+    router.push({ name: tabKey })
+    return
+  }
   const selected = navItems.find(item => item.key === tabKey)
   if (selected && tabKey !== 'home') {
     showFeedback(`เลือกเมนู "${selected.label}" (ยังเป็น Mock UI)`)

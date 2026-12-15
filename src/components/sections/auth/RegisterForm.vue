@@ -1,6 +1,9 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 
 // Form State
 const fullName = ref('')
@@ -74,7 +77,8 @@ const handleRegister = async () => {
     // Mock response for frontend testing
     await new Promise(resolve => setTimeout(resolve, 800))
 
-    successMessage.value = 'ตรวจสอบข้อมูลเรียบร้อย พร้อมเชื่อมต่อระบบสมัครสมาชิก'
+    successMessage.value = 'สมัครสมาชิกสำเร็จ กำลังพาไปหน้าเข้าสู่ระบบ...'
+    router.push('/')
 
     // Do not log or store the password in frontend logs
 
