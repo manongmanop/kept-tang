@@ -18,7 +18,9 @@ import ScanSlipView from '../views/ScanSlipView.vue'
 import VoiceRecordView from '../views/VoiceRecordView.vue'
 import SettingView from '../views/SettingView.vue'
 import EditProfileView from '../views/EditProfileView.vue'
-
+import ChangePasswordView from '../views/ChangePasswordView.vue'
+import CurrencySettingView from '../views/CurrencySettingView.vue'
+import DateFormatView from '../views/DateFormatView.vue'
 
 const routes = [
     {
@@ -110,6 +112,21 @@ const routes = [
         path: '/setting/profile',
         name: 'edit-profile',
         component: EditProfileView,
+    },
+    {
+        path: '/setting/change-password',
+        name: 'change-password',
+        component: ChangePasswordView,
+    },
+    {
+        path: '/currency-setting',
+        name: 'currency-setting',
+        component: CurrencySettingView,
+    },
+    {
+        path: '/date-format',
+        name: 'date-format',
+        component: DateFormatView,
     },
 ]
 
