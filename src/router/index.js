@@ -16,6 +16,10 @@ import AccountEditView from '../views/AccountEditView.vue'
 import ReportsView from '../views/ReportsView.vue'
 import ScanSlipView from '../views/ScanSlipView.vue'
 import VoiceRecordView from '../views/VoiceRecordView.vue'
+import SettingView from '../views/SettingView.vue'
+import EditProfileView from '../views/EditProfileView.vue'
+
+
 const routes = [
     {
         path: '/',
@@ -96,6 +100,16 @@ const routes = [
         path: '/voice-record',
         name: 'voice-record',
         component: VoiceRecordView,
+    },
+    {
+        path: '/setting',
+        name: 'setting',
+        component: SettingView,
+    },
+    {
+        path: '/setting/profile',
+        name: 'edit-profile',
+        component: EditProfileView,
     },
 ]
 
